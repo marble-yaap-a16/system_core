@@ -868,6 +868,46 @@ static void load_override_properties() {
     }
 }
 
+static const char *greenify_prop_key[] = {
+	"ro.boot.verifiedbootstate",
+	"ro.boot.realmebootstate",
+	"vendor.boot.verifiedbootstate",
+	"oplusboot.verifiedbootstate",
+	NULL
+};
+
+static const char *greenify_prop_value[] = {
+	"green", // ro.boot.verifiedbootstate
+    "green", // ro.boot.realmebootstate
+    "green", // vendor.boot.verifiedbootstate
+    "green", // oplusboot.verifiedbootstate
+	NULL
+};
+
+static void greenify_properties() {
+	std::string error;
+
+    std::string verifiedbootstate =
+            android::base::GetProperty("ro.boot.verifiedbootstate", "");
+
+    // Exit if verifiedbootstate is not yellow
+    if (verifiedbootstate != "yellow") {
+        return;
+    }
+
+    // Exit if eng build
+    if (android::base::GetProperty("ro.build.type", "") != "user") {
+        return;
+    }
+
+	// Greenify props if necessary
+	for (int i = 0; greenify_prop_key[i]; ++i) {
+        std::string prop = GetProperty(greenify_prop_key[i], "");
+
+		PropertySetNoSocket(greenify_prop_key[i], greenify_prop_value[i], &error);
+	}
+}
+
 // If the ro.product.[brand|device|manufacturer|model|name] properties have not been explicitly
 // set, derive them from ro.product.${partition}.* properties
 static void property_initialize_ro_product_props() {
@@ -1218,6 +1258,9 @@ void PropertyLoadBootDefaults() {
     property_initialize_ro_vendor_api_level();
 
     update_sys_usb_config();
+
+    // Greenify
+    greenify_properties();
 }
 
 void PropertyLoadDerivedDefaults() {
