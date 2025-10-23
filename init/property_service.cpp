@@ -1115,6 +1115,52 @@ static void property_initialize_ro_vendor_api_level() {
     }
 }
 
+static void SetSafetyNetProps() {
+    std::string error;
+    uint32_t res;
+
+    const std::pair<const char*, const char*> props[] = {
+        {"ro.boot.flash.locked", "1"},
+        {"ro.boot.vbmeta.device_state", "locked"},
+        {"ro.boot.verifiedbootstate", "green"},
+        {"ro.boot.veritymode", "enforcing"},
+        {"ro.boot.warranty_bit", "0"},
+        {"ro.warranty_bit", "0"},
+        {"ro.debuggable", "0"},
+        {"ro.force.debuggable", "0"},
+        {"ro.adb.secure", "1"},
+        {"ro.secure", "1"},
+        {"ro.bootimage.build.type", "user"},
+        {"ro.build.type", "user"},
+        {"ro.build.keys", "release-keys"},
+        {"ro.build.tags", "release-keys"},
+        {"ro.system.build.tags", "release-keys"},
+        {"ro.product.build.type", "user"},
+        {"ro.odm.build.type", "user"},
+        {"ro.system.build.type", "user"},
+        {"ro.system_ext.build.type", "user"},
+        {"ro.vendor.build.type", "user"},
+        {"ro.vendor_dlkm.build.type", "user"},
+        {"ro.vendor.boot.warranty_bit", "0"},
+        {"ro.vendor.warranty_bit", "0"},
+        {"vendor.boot.vbmeta.device_state", "locked"},
+        {"vendor.boot.verifiedbootstate", "green"},
+        {"oplusboot.verifiedbootstate", "green"},
+        {"sys.oem_unlock_allowed", "0"},
+        {"ro.crypto.state", "encrypted"}
+    };
+
+    for (const auto& [name, value] : props) {
+        res = PropertySetNoSocket(name, value, &error);
+        if (res == PROP_SUCCESS) {
+            LOG(INFO) << "Property '" << name << "' set successfully to '" << value << "'";
+        } else {
+            LOG(ERROR) << "Failed to set property '" << name
+                       << "' to '" << value << "': err=" << res << " (" << error << ")";
+        }
+    }
+}
+
 void PropertyLoadBootDefaults() {
     // We read the properties and their values into a map, in order to always allow properties
     // loaded in the later property files to override the properties in loaded in the earlier
@@ -1216,6 +1262,16 @@ void PropertyLoadBootDefaults() {
     property_derive_build_fingerprint();
     property_initialize_ro_cpu_abilist();
     property_initialize_ro_vendor_api_level();
+
+    // Report a valid verified boot chain to make Google SafetyNet integrity
+    // checks pass. This needs to be done before parsing the kernel cmdline as
+    // these properties are read-only and will be set to invalid values with
+    // androidboot cmdline arguments.
+    if (SPOOF_SAFETYNET) {
+      if (!IsRecoveryMode()) {
+        SetSafetyNetProps();
+      }
+    }
 
     update_sys_usb_config();
 }
@@ -1376,37 +1432,6 @@ static void ProcessBootconfig() {
     });
 }
 
-static void SetSafetyNetProps() {
-    std::string error;
-    std::string build_type = android::base::GetProperty("ro.build.type", "");
-
-    if (build_type == "user") {
-        // Disable prop security
-        weaken_prop_security = true;
-
-        // Array of property-value pairs to set
-        std::vector<std::pair<std::string, std::string>> properties = {
-            {"ro.boot.flash.locked", "1"},
-            {"ro.boot.verifiedbootstate", "green"},
-            {"ro.boot.veritymode", "enforcing"},
-            {"ro.boot.vbmeta.device_state", "locked"},
-            {"ro.oem_unlock_supported", "0"},
-            {"ro.crypto.state", "encrypted"},
-            {"ro.is_ever_orange", "0"},
-            {"ro.secureboot.devicelock", "1"},
-            {"ro.secureboot.lockstate", "locked"}
-        };
-
-        // Iterate through the vector and set properties
-        for (const auto& prop : properties) {
-            PropertySetNoSocket(prop.first, prop.second, &error);
-        }
-
-        // Restore prop security
-        weaken_prop_security = false;
-    }
-}
-
 void PropertyInit() {
     selinux_callback cb;
     cb.func_audit = PropertyAuditCallback;
@@ -1434,12 +1459,6 @@ void PropertyInit() {
     PropertyLoadBootDefaults();
     PropertyLoadDerivedDefaults();
 
-    // Report a valid verified boot chain to make Google SafetyNet integrity
-    // checks pass. This will disable the read only props protection while
-    // being set
-    if (!IsRecoveryMode()) {
-      SetSafetyNetProps();
-    }
 }
 
 static void HandleInitSocket() {
