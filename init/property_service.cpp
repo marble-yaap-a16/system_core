@@ -1389,7 +1389,12 @@ static void SetSafetyNetProps() {
             {"ro.boot.flash.locked", "1"},
             {"ro.boot.verifiedbootstate", "green"},
             {"ro.boot.veritymode", "enforcing"},
-            {"ro.boot.vbmeta.device_state", "locked"}
+            {"ro.boot.vbmeta.device_state", "locked"},
+            {"ro.oem_unlock_supported", "0"},
+            {"ro.crypto.state", "encrypted"},
+            {"ro.is_ever_orange", "0"},
+            {"ro.secureboot.devicelock", "1"},
+            {"ro.secureboot.lockstate", "locked"}
         };
 
         // Iterate through the vector and set properties
