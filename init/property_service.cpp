@@ -873,6 +873,7 @@ static const char *greenify_prop_key[] = {
 	"ro.boot.realmebootstate",
 	"vendor.boot.verifiedbootstate",
 	"oplusboot.verifiedbootstate",
+    "ro.is_ever_orange",
 	NULL
 };
 
@@ -881,6 +882,7 @@ static const char *greenify_prop_value[] = {
     "green", // ro.boot.realmebootstate
     "green", // vendor.boot.verifiedbootstate
     "green", // oplusboot.verifiedbootstate
+    "0", // ro.is_ever_orange
 	NULL
 };
 
