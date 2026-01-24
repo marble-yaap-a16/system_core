@@ -1391,12 +1391,7 @@ static void SetSafetyNetProps() {
         std::vector<std::pair<std::string, std::string>> properties = {
             {"ro.boot.vbmeta.device_state", "locked"},
             {"ro.boot.verifiedbootstate", "green"},
-            {"ro.boot.veritymode", "enforcing"},
-            {"ro.oem_unlock_supported", "0"},
-            {"ro.crypto.state", "encrypted"},
-            {"ro.is_ever_orange", "0"},
-            {"ro.secureboot.devicelock", "1"},
-            {"ro.secureboot.lockstate", "locked"}
+            {"ro.boot.veritymode", "enforcing"}
         };
 
         // Iterate through the vector and set properties
@@ -1423,7 +1418,7 @@ static void SetPropIfEmpty(const char* name, const char* value) {
 
 static void SetVbmetaBootProps() {
     const std::string update = GetProperty("persist.sys.vbmeta.update", "true");
-    if (update == "false") {
+    if (update == "false" || update == "0") {
         return;
     }
 
