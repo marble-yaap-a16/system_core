@@ -895,7 +895,7 @@ static void greenify_properties() {
             android::base::GetProperty("ro.boot.verifiedbootstate", "");
 
     // Exit if verifiedbootstate is not yellow
-    if (verifiedbootstate != "yellow") {
+    if (verifiedbootstate != "yellow" && verifiedbootstate != "orange") {
         return;
     }
 
